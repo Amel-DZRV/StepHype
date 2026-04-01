@@ -16,6 +16,9 @@ final class HealthKitManager {
 
     private let healthStore = HKHealthStore()
 
+    /// Stored observer query to prevent deallocation
+    private var observerQuery: HKObserverQuery?
+
     private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
 
     // MARK: - Step Data
@@ -198,6 +201,59 @@ final class HealthKitManager {
         self.currentSteps = await steps
         self.dailyGoal = await goal
         print("[HealthKitManager] Data refreshed - Steps: \(self.currentSteps), Goal: \(String(describing: self.dailyGoal))")
+    }
+
+    // MARK: - Background Delivery
+
+    /// Enables background delivery for step count updates.
+    /// Sets up an observer query that triggers refreshData when steps change.
+    func enableBackgroundDelivery() async {
+        guard isHealthKitAvailable() else {
+            print("[HealthKitManager] HealthKit not available, skipping background delivery")
+            return
+        }
+
+        let stepCountType = HKQuantityType(.stepCount)
+
+        do {
+            // Enable background delivery with immediate frequency
+            try await healthStore.enableBackgroundDelivery(for: stepCountType, frequency: .immediate)
+            print("[HealthKitManager] Background delivery enabled for step count")
+
+            // Set up observer query
+            setupObserverQuery(for: stepCountType)
+        } catch {
+            print("[HealthKitManager] Failed to enable background delivery: \(error.localizedDescription)")
+        }
+    }
+
+    /// Sets up an HKObserverQuery for the given quantity type.
+    /// The query triggers refreshData when data changes.
+    /// - Parameter quantityType: The HKQuantityType to observe
+    private func setupObserverQuery(for quantityType: HKQuantityType) {
+        // Create observer query
+        let query = HKObserverQuery(sampleType: quantityType, predicate: nil) { [weak self] _, completionHandler, error in
+            if let error = error {
+                print("[HealthKitManager] Observer query error: \(error.localizedDescription)")
+                completionHandler()
+                return
+            }
+
+            print("[HealthKitManager] Step count changed, refreshing data")
+
+            // Refresh data on a background task
+            Task { [weak self] in
+                await self?.refreshData()
+                completionHandler()
+            }
+        }
+
+        // Store query reference to prevent deallocation
+        self.observerQuery = query
+
+        // Execute the query
+        healthStore.execute(query)
+        print("[HealthKitManager] Observer query set up for \(quantityType.identifier)")
     }
 }
 
