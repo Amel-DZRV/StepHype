@@ -138,8 +138,102 @@ final class MilestoneManager {
         return userDefaults.bool(forKey: nudgeKey(for: today))
     }
 
-    private func markNudgeFiredForToday() {
+    func markNudgeFiredForToday() {
         let today = Date()
         userDefaults.set(true, forKey: nudgeKey(for: today))
+    }
+
+    // MARK: - Notifications
+
+    /// Requests authorization to deliver local notifications.
+    func requestNotificationAuthorization() async throws {
+        let options: UNAuthorizationOptions = [.alert, .sound, .badge]
+        try await notificationCenter.requestAuthorization(options: options)
+    }
+
+    /// Schedules a notification for a crossed milestone.
+    /// - Parameters:
+    ///   - milestone: The milestone that was crossed
+    ///   - remainingSteps: Steps remaining until next milestone (nil for 100%)
+    func scheduleNotification(for milestone: Milestone, remainingSteps: Int?) {
+        let content = UNMutableNotificationContent()
+
+        if milestone == .grandFinale {
+            content.body = "🎉 GOAL CRUSHER! You hit your daily step goal!"
+        } else {
+            let nextMilestone = nextMilestone(after: milestone)
+            let nextMilestoneName = nextMilestone?.displayName ?? "your goal"
+            if let remaining = remainingSteps {
+                content.body = generateStepsRemainingMessage(to: nextMilestoneName, remaining: remaining)
+            } else {
+                content.body = "You reached \(milestone.displayName)! Keep going!"
+            }
+        }
+
+        content.sound = .default
+
+        // Trigger immediately
+        let request = UNNotificationRequest(
+            identifier: milestone.internalName,
+            content: content,
+            trigger: nil
+        )
+
+        notificationCenter.add(request) { error in
+            if let error = error {
+                print("[MilestoneManager] Failed to schedule notification: \(error.localizedDescription)")
+            }
+        }
+    }
+
+    /// Sends the evening nudge notification.
+    /// - Parameter remainingSteps: Steps remaining until goal
+    func sendNudgeNotification(remainingSteps: Int) async {
+        let content = UNMutableNotificationContent()
+        content.body = generateNudgeMessage(remainingSteps: remainingSteps)
+        content.sound = .default
+
+        let request = UNNotificationRequest(
+            identifier: "evening_nudge",
+            content: content,
+            trigger: nil
+        )
+
+        try? await notificationCenter.add(request)
+        markNudgeFiredForToday()
+    }
+
+    // MARK: - Message Generation
+
+    private func generateStepsRemainingMessage(to milestoneName: String, remaining: Int) -> String {
+        switch remaining {
+        case 1...10:
+            return "Just \(remaining) step\(remaining == 1 ? "" : "s") to \(milestoneName)! You've got this! 🏃"
+        case 11...100:
+            return "\(milestoneName) is \(remaining) steps away! Keep it up! 💪"
+        case 101...500:
+            return "\(remaining) more steps to \(milestoneName). You're crushing it! ⚡"
+        default:
+            return "\(remaining) steps until \(milestoneName). Stay strong! 💫"
+        }
+    }
+
+    private func generateNudgeMessage(remainingSteps: Int) -> String {
+        switch remainingSteps {
+        case 1...50:
+            return "So close! Just \(remainingSteps) step\(remainingSteps == 1 ? "" : "s") to reach your goal! Finish strong! 💫"
+        case 51...200:
+            return "You're almost there! Only \(remainingSteps) steps to go! 🎯"
+        default:
+            return "Just \(remainingSteps) steps remaining to hit your daily goal! Finish strong! 💪"
+        }
+    }
+
+    private func nextMilestone(after milestone: Milestone) -> Milestone? {
+        guard let index = Milestone.allCases.firstIndex(of: milestone),
+              index + 1 < Milestone.allCases.count else {
+            return nil
+        }
+        return Milestone.allCases[index + 1]
     }
 }
