@@ -6,10 +6,12 @@
 //
 
 import SwiftUI
+import UserNotifications
 
 @main
 struct StepHype_Watch_AppApp: App {
     @State private var healthKitManager = HealthKitManager()
+    @State private var milestoneManager = MilestoneManager()
 
     var body: some Scene {
         WindowGroup {
@@ -17,16 +19,37 @@ struct StepHype_Watch_AppApp: App {
                 .task {
                     await initializeHealthKit()
                 }
+                .timer {
+                    // Check for nudge every hour
+                    checkForEveningNudge()
+                }
         }
     }
 
     private func initializeHealthKit() async {
         do {
             try await healthKitManager.requestAuthorization()
+            try await milestoneManager.requestNotificationAuthorization()
             await healthKitManager.enableBackgroundDelivery()
             await healthKitManager.refreshData()
         } catch {
-            print("[StepHypeApp] HealthKit initialization failed: \(error.localizedDescription)")
+            print("[StepHypeApp] Initialization failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func checkForEveningNudge() {
+        Task {
+            guard let goal = healthKitManager.dailyGoal else { return }
+            let hour = Calendar.current.component(.hour, from: Date())
+
+            if milestoneManager.shouldTriggerNudge(
+                steps: healthKitManager.currentSteps,
+                goal: goal,
+                currentHour: hour
+            ) {
+                let remaining = max(0, goal - healthKitManager.currentSteps)
+                await milestoneManager.sendNudgeNotification(remainingSteps: remaining)
+            }
         }
     }
 }
