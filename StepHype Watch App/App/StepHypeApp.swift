@@ -27,6 +27,11 @@ struct StepHype_Watch_AppApp: App {
     }
 
     private func initializeHealthKit() async {
+        // Connect HealthKit updates to milestone evaluation
+        healthKitManager.onStepsUpdated = {
+            await self.evaluateMilestones()
+        }
+
         do {
             try await healthKitManager.requestAuthorization()
             try await milestoneManager.requestNotificationAuthorization()

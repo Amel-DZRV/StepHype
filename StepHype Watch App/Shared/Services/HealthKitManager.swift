@@ -19,6 +19,9 @@ final class HealthKitManager {
     /// Stored observer query to prevent deallocation
     private var observerQuery: HKObserverQuery?
 
+    /// Callback invoked when step data is refreshed
+    var onStepsUpdated: (() async -> Void)?
+
     private(set) var authorizationStatus: AuthorizationStatus = .notDetermined
 
     // MARK: - Step Data
@@ -201,6 +204,9 @@ final class HealthKitManager {
         self.currentSteps = await steps
         self.dailyGoal = await goal
         print("[HealthKitManager] Data refreshed - Steps: \(self.currentSteps), Goal: \(String(describing: self.dailyGoal))")
+
+        // Notify observers
+        await onStepsUpdated?()
     }
 
     // MARK: - Background Delivery
