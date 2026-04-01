@@ -32,8 +32,34 @@ struct StepHype_Watch_AppApp: App {
             try await milestoneManager.requestNotificationAuthorization()
             await healthKitManager.enableBackgroundDelivery()
             await healthKitManager.refreshData()
+
+            // Evaluate initial milestones
+            await evaluateMilestones()
         } catch {
             print("[StepHypeApp] Initialization failed: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: - Milestone Evaluation
+
+    private func evaluateMilestones() async {
+        guard let goal = healthKitManager.dailyGoal else { return }
+
+        let newMilestones = milestoneManager.evaluateProgress(
+            steps: healthKitManager.currentSteps,
+            goal: goal
+        )
+
+        // Schedule notifications for newly crossed milestones
+        for milestone in newMilestones {
+            let targets = milestoneManager.calculateMilestones(goal: goal)
+            let target = targets[milestone]!
+            let remaining = max(0, target - healthKitManager.currentSteps)
+
+            await milestoneManager.scheduleNotification(
+                for: milestone,
+                remainingSteps: remaining == 0 ? nil : remaining
+            )
         }
     }
 
