@@ -10,7 +10,7 @@ import SwiftUI
 
 @MainActor
 @Observable
-final class HealthKitManager {
+final class HealthKitManager: StepDataProvider {
 
     // MARK: - Properties
 
