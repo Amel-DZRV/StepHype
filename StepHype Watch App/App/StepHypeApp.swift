@@ -15,7 +15,7 @@ struct StepHype_Watch_AppApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView(healthKitManager: healthKitManager)
+            ContentView(stepData: healthKitManager)
                 .task {
                     await initializeHealthKit()
                 }
@@ -61,7 +61,7 @@ struct StepHype_Watch_AppApp: App {
             let target = targets[milestone]!
             let remaining = max(0, target - healthKitManager.currentSteps)
 
-            await milestoneManager.scheduleNotification(
+            milestoneManager.scheduleNotification(
                 for: milestone,
                 remainingSteps: remaining == 0 ? nil : remaining
             )
