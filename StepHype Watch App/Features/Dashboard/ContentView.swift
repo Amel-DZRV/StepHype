@@ -7,14 +7,14 @@
 
 import SwiftUI
 
-struct ContentView: View {
-    @Bindable var healthKitManager: HealthKitManager
+struct ContentView<T: StepDataProvider & Observable>: View {
+    @Bindable var stepData: T
 
     var body: some View {
         VStack(spacing: 8) {
             headerView
             stepCountView
-            if let goal = healthKitManager.dailyGoal {
+            if let goal = stepData.dailyGoal {
                 goalView(goal: goal)
             }
             progressView
@@ -34,7 +34,7 @@ private extension ContentView {
 
     var stepCountView: some View {
         VStack(spacing: 2) {
-            Text("\(healthKitManager.currentSteps)")
+            Text("\(stepData.currentSteps)")
                 .font(.system(size: 44, weight: .bold, design: .rounded))
                 .contentTransition(.numericText())
             Text("steps today")
@@ -50,12 +50,12 @@ private extension ContentView {
     }
 
     var progressView: some View {
-        ProgressView(value: healthKitManager.progressPercentage)
+        ProgressView(value: stepData.progressPercentage)
             .progressViewStyle(.linear)
             .padding(.top, 4)
     }
 }
 
 #Preview {
-    ContentView(healthKitManager: HealthKitManager())
+    ContentView(stepData: MockStepDataProvider.halfwayToGoal)
 }
