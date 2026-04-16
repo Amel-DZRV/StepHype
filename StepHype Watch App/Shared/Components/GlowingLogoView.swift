@@ -65,3 +65,60 @@ private extension GlowingLogoView {
         }
     }
 }
+
+// MARK: - Preview
+
+#Preview("All Milestone Variations") {
+    VStack(spacing: 30) {
+        HStack(spacing: 20) {
+            VStack(spacing: 8) {
+                GlowingLogoView(progress: 0.0)
+                Text("0%")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(spacing: 8) {
+                GlowingLogoView(progress: 0.25)
+                Text("25%")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+
+        HStack(spacing: 20) {
+            VStack(spacing: 8) {
+                GlowingLogoView(progress: 0.50)
+                Text("50%")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(spacing: 8) {
+                GlowingLogoView(progress: 0.75)
+                Text("75%")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+
+        VStack(spacing: 8) {
+            GlowingLogoView(progress: 1.0)
+            Text("100%")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+    .padding()
+    .background(
+        RadialGradient(
+            colors: [
+                Color(red: 1.0, green: 0.95, blue: 1.0),
+                Color(red: 0.75, green: 0.65, blue: 0.9)
+            ],
+            center: .center,
+            startRadius: 80,
+            endRadius: 300
+        )
+    )
+}
