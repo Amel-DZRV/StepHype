@@ -7,55 +7,82 @@
 
 import SwiftUI
 
+// MARK: - Color Theme
+
+extension Color {
+    static let lavender = Color(red: 0.78, green: 0.72, blue: 0.92) // #C7B8EB
+    static let mutedGray = Color(red: 0.55, green: 0.55, blue: 0.57) // #8C8C91
+}
+
 struct ContentView<T: StepDataProvider & Observable>: View {
     @Bindable var stepData: T
+    @Bindable var messageManager: MessageManager
+    var mainColor = Color(red: 0.6, green: 0.3, blue: 0.8)
 
     var body: some View {
-        VStack(spacing: 8) {
-            headerView
+        VStack(spacing: 0) {
+            logoView
+            messageView
+                .padding(.bottom, 8)
             stepCountView
-            if let goal = stepData.dailyGoal {
-                goalView(goal: goal)
-            }
             progressView
+            Spacer()
         }
         .padding()
+        .background(
+            RadialGradient(
+                colors: [
+                    Color(red: 1.0, green: 0.95, blue: 1.0),
+                    Color(red: 0.75, green: 0.65, blue: 0.9),
+                    Color(red: 0.75, green: 0.65, blue: 0.9)
+                ],
+                center: .center,
+                startRadius: 80,
+                endRadius: 300
+            )
+        )
     }
 }
 
 // MARK: - Sub-views
 
 private extension ContentView {
-    var headerView: some View {
-        Text("StepHype")
-            .font(.title2)
+
+    var logoView: some View {
+        GlowingLogoView(progress: stepData.progressPercentage)
+    }
+
+    var messageView: some View {
+        Text(messageManager.currentMessage)
+            .font(.body)
             .fontWeight(.bold)
+            .foregroundStyle(mainColor)
+            .multilineTextAlignment(.center)
+            .minimumScaleFactor(0.5)
+            .lineLimit(3)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     var stepCountView: some View {
-        VStack(spacing: 2) {
-            Text("\(stepData.currentSteps)")
-                .font(.system(size: 44, weight: .bold, design: .rounded))
-                .contentTransition(.numericText())
-            Text("steps today")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+        HStack {
+            Text("Steps: \(stepData.currentSteps)/\(stepData.dailyGoal ?? 0)")
+                .font(.body)
+                .fontWeight(.medium)
+                .foregroundStyle(mainColor)
+            Spacer()
         }
-    }
-
-    func goalView(goal: Int) -> some View {
-        Text("Goal: \(goal.formatted())")
-            .font(.caption)
-            .foregroundStyle(.secondary)
     }
 
     var progressView: some View {
         ProgressView(value: stepData.progressPercentage)
             .progressViewStyle(.linear)
-            .padding(.top, 4)
+            .tint(mainColor)
     }
 }
 
 #Preview {
-    ContentView(stepData: MockStepDataProvider.halfwayToGoal)
+    ContentView(
+        stepData: MockStepDataProvider.halfwayToGoal,
+        messageManager: MessageManager()
+    )
 }
